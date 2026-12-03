@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="TaskFlow is a simple task manager with create, read, update and delete features." />
+  <title>TaskFlow — To-Do List</title>
+  <style>
+    :root { --bg:#f5f6fb; --surface:#fff; --ink:#20243a; --muted:#7b8198; --line:#e8eaf2; --accent:#6658d3; --accent-soft:#efedff; --green:#198b68; --red:#d95367; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+    .shell { max-width:1000px; margin:0 auto; padding:42px 22px 60px; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:18px; margin-bottom:30px; }
+    .brand { display:flex; align-items:center; gap:12px; font-weight:800; font-size:23px; letter-spacing:-.6px; }
+    .logo { width:42px;height:42px;border-radius:14px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:22px;box-shadow:0 8px 18px #6658d333; }
+    .date { color:var(--muted); font-size:13px; }
+    .intro { margin-bottom:24px; }
+    h1 { font-size:30px; letter-spacing:-1px; margin:0 0 5px; }
+    .intro p { color:var(--muted); margin:0; }
+    .stats { display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0; }
+    .stat { background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:17px 19px; }
+    .stat span { display:block;color:var(--muted);font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.7px; }
+    .stat strong { display:block;font-size:27px;margin-top:4px; }
+    .panel { background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 8px 30px #29315b08; }
+    .add-form { display:flex;gap:10px; }
+    input { min-width:0;flex:1;border:1px solid var(--line);border-radius:11px;padding:13px 14px;font:inherit;outline:none; }
+    input:focus { border-color:var(--accent);box-shadow:0 0 0 3px #6658d31a; }
+    button { border:0;border-radius:11px;padding:12px 17px;font:inherit;font-weight:700;cursor:pointer; }
+    .primary { background:var(--accent);color:#fff; }
+    .primary:hover { background:#5547c1; }
+    .toolbar { display:flex;justify-content:space-between;align-items:center;gap:12px;margin:24px 0 13px; }
+    .toolbar h2 { margin:0;font-size:17px; }
+    .filters { display:flex;gap:6px;background:#f2f3f8;padding:4px;border-radius:10px; }
+    .filter { background:transparent;color:var(--muted);padding:7px 11px;font-size:13px; }
+    .filter.active { background:#fff;color:var(--accent);box-shadow:0 1px 4px #25284a18; }
+    .task-list { display:grid;gap:9px; }
+    .task { display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:13px;padding:13px 14px; }
+    .task input[type=checkbox] { flex:0 0 auto;width:18px;height:18px;accent-color:var(--accent); }
+    .task-text { flex:1;min-width:0;overflow-wrap:anywhere; }
+    .task.done .task-text { color:#9a9eb0;text-decoration:line-through; }
+    .task-actions { display:flex;gap:5px; }
+    .icon-btn { background:#f5f5fa;color:#6d7288;padding:7px 10px;font-size:13px; }
+    .icon-btn:hover { background:var(--accent-soft);color:var(--accent); }
+    .delete:hover { background:#fff0f2;color:var(--red); }
+    .empty { text-align:center;color:var(--muted);padding:36px 12px; }
+    .empty b { display:block;color:var(--ink);font-size:16px;margin-bottom:4px; }
+    .foot { color:var(--muted);font-size:12px;text-align:center;margin-top:17px; }
+    @media(max-width:620px) {
+      .shell{padding:25px 14px 40px}.stats{gap:8px}.stat{padding:13px}.stat strong{font-size:23px}
+      .panel{padding:15px}.toolbar{align-items:flex-start;flex-direction:column}.filters{width:100%}.filter{flex:1}
+      .add-form{flex-direction:column}.add-form button{width:100%}.task{gap:8px;padding:11px}.icon-btn{padding:7px 8px}
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand"><div class="logo">✓</div>TaskFlow</div>
+      <div class="date" id="today"></div>
+    </header>
+    <section class="intro">
+      <h1>My tasks</h1>
+      <p>A little progress each day adds up to big results.</p>
+    </section>
+    <section class="stats" aria-label="Task statistics">
+      <div class="stat"><span>Total tasks</span><strong id="total">0</strong></div>
+      <div class="stat"><span>Pending</span><strong id="pending">0</strong></div>
+      <div class="stat"><span>Completed</span><strong id="completed">0</strong></div>
+    </section>
+    <section class="panel">
+      <form class="add-form" id="addForm">
+        <input id="taskInput" type="text" maxlength="120" placeholder="What do you need to get done?" aria-label="New task" required />
+        <button class="primary" type="submit">+ Add task</button>
+      </form>
+      <div class="toolbar">
+        <h2>Your list</h2>
+        <nav class="filters" aria-label="Filter tasks">
+          <button class="filter active" data-filter="all" type="button">All</button>
+          <button class="filter" data-filter="pending" type="button">Pending</button>
+          <button class="filter" data-filter="completed" type="button">Completed</button>
+        </nav>
+      </div>
+      <div class="task-list" id="taskList" aria-live="polite"></div>
+      <div class="foot">Your tasks are saved in this browser using local storage.</div>
+    </section>
+  </main>
+  <script>
+    const STORAGE_KEY = "taskflow.tasks.v1";
+    let tasks = [];
+    let currentFilter = "all";
+    const $ = (id) => document.getElementById(id);
+
+    function loadTasks() {
+      try { tasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+      catch { tasks = []; }
+      if (!Array.isArray(tasks)) tasks = [];
+    }
+    function saveTasks() { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); }
+    function render() {
+      const done = tasks.filter(t => t.completed).length;
+      $("total").textContent = tasks.length;
+      $("completed").textContent = done;
+      $("pending").textContent = tasks.length - done;
+      document.querySelectorAll(".filter").forEach(b => b.classList.toggle("active", b.dataset.filter === currentFilter));
+      const visible = tasks.filter(t => currentFilter === "all" || (currentFilter === "completed" ? t.completed : !t.completed));
+      const list = $("taskList");
+      list.replaceChildren();
+      if (!visible.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        const title = document.createElement("b");
+        title.textContent = currentFilter === "all" ? "No tasks yet" : "Nothing to show here";
+        const note = document.createElement("span");
+        note.textContent = currentFilter === "all" ? "Add your first task above to get started." : "Try another filter or add a new task.";
+        empty.append(title, note); list.append(empty); return;
+      }
+      visible.forEach(task => {
+        const row = document.createElement("div");
+        row.className = "task" + (task.completed ? " done" : "");
+        const check = document.createElement("input");
+        check.type = "checkbox"; check.checked = task.completed;
+        check.setAttribute("aria-label", "Mark task complete");
+        check.addEventListener("change", () => updateTask(task.id, { completed: check.checked }));
+        const text = document.createElement("span"); text.className = "task-text"; text.textContent = task.title;
+        const actions = document.createElement("div"); actions.className = "task-actions";
+        const edit = document.createElement("button"); edit.className = "icon-btn"; edit.type = "button"; edit.textContent = "Edit";
+        edit.addEventListener("click", () => {
+          const next = prompt("Edit task:", task.title);
+          if (next === null) return;
+          const clean = next.trim();
+          if (clean) updateTask(task.id, { title: clean });
+        });
+        const del = document.createElement("button"); del.className = "icon-btn delete"; del.type = "button"; del.textContent = "Delete";
+        del.addEventListener("click", () => {
+          if (confirm("Delete this task?")) { tasks = tasks.filter(t => t.id !== task.id); saveTasks(); render(); }
+        });
+        actions.append(edit, del); row.append(check, text, actions); list.append(row);
+      });
+    }
+    function updateTask(id, changes) {
+      tasks = tasks.map(t => t.id === id ? { ...t, ...changes } : t);
+      saveTasks(); render();
+    }
+    $("addForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const title = $("taskInput").value.trim();
+      if (!title) return;
+      tasks.unshift({ id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), title, completed: false, createdAt: new Date().toISOString() });
+      $("taskInput").value = ""; saveTasks(); render();
+    });
+    document.querySelectorAll(".filter").forEach(button => button.addEventListener("click", () => { currentFilter = button.dataset.filter; render(); }));
+    $("today").textContent = new Intl.DateTimeFormat(undefined, { weekday:"long", month:"short", day:"numeric", year:"numeric" }).format(new Date());
+    loadTasks(); render();
+  </script>
+</body>
+</html>
